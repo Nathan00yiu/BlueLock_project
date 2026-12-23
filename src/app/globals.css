@@ -1,0 +1,240 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-pitch: #050507;
+  --fg-white: #f5f5f5;
+  --ego-accent: #00d1ff;
+  --ego-accent-rgb: 0, 209, 255;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: #050507;
+  color: #f5f5f5;
+  scroll-behavior: auto;
+}
+
+body {
+  background-color: #050507;
+  color: #f5f5f5;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  overflow-x: hidden;
+}
+
+/* Custom pitch-black razor scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050507;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 245, 245, 0.25);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00d1ff;
+}
+
+/* Subtle global manga halftone screen-tone grain */
+.halftone-overlay {
+  background-image: radial-gradient(rgba(245, 245, 245, 0.14) 0.75px, transparent 0.75px);
+  background-size: 5px 5px;
+}
+
+.halftone-veil {
+  background-image:
+    radial-gradient(rgba(5, 5, 7, 0.82) 1.15px, transparent 1.15px),
+    repeating-linear-gradient(
+      -28deg,
+      rgba(5, 5, 7, 0.26) 0px,
+      rgba(5, 5, 7, 0.26) 2px,
+      transparent 2px,
+      transparent 7px
+    );
+  background-size: 6px 6px, 18px 18px;
+}
+
+/* Kinetic speed lines texture */
+.speed-lines-bg {
+  background-image: repeating-linear-gradient(
+    -14deg,
+    transparent 0px,
+    transparent 11px,
+    rgba(245, 245, 245, 0.05) 11px,
+    rgba(245, 245, 245, 0.05) 12.5px
+  );
+}
+
+/* Angled manga panel frame clip paths */
+.manga-clip-left {
+  clip-path: polygon(2.2% 0%, 100% 0%, 97.8% 100%, 0% 100%);
+}
+
+.manga-clip-right {
+  clip-path: polygon(0% 0%, 97.8% 0%, 100% 100%, 2.2% 100%);
+}
+
+.manga-cut-badge {
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+
+/* Editorial condensed display typography */
+.font-impact {
+  font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 0.86;
+}
+
+/* Impact micro-shake keyframes (gated behind reduced-motion check in JS + CSS) */
+@keyframes impact-micro-shake {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    transform: translate3d(-4px, 2px, 0) skewX(-2deg);
+  }
+  36% {
+    transform: translate3d(4px, -2px, 0) skewX(1.5deg);
+  }
+  56% {
+    transform: translate3d(-2px, 1px, 0);
+  }
+  78% {
+    transform: translate3d(2px, -1px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-impact-shake {
+  animation: impact-micro-shake 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 150ms panel impact punch: micro-shake + brief contrast & chromatic aberration snap */
+@keyframes panel-impact-punch {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: contrast(1) saturate(1);
+  }
+  25% {
+    transform: translate3d(-5px, 2px, 0) scale(1.015);
+    filter: contrast(1.42) brightness(1.14) drop-shadow(-4px 0 0 rgba(0, 209, 255, 0.72)) drop-shadow(4px 0 0 rgba(255, 30, 86, 0.72));
+  }
+  60% {
+    transform: translate3d(3px, -2px, 0) scale(1.006);
+    filter: contrast(1.22) brightness(1.05) drop-shadow(2px 0 0 rgba(0, 209, 255, 0.45));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: contrast(1) saturate(1);
+  }
+}
+
+.animate-panel-impact-punch {
+  animation: panel-impact-punch 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Continuous gentle breathing aura glow over manga panel eyes/highlights */
+@keyframes aura-breathe {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.46;
+    transform: scale(1.03);
+  }
+}
+
+.animate-aura-breathe {
+  animation: aura-breathe 3.4s ease-in-out infinite;
+}
+
+/* Diagonal manga-slash wipe when toggling AURA EDIT <-> RAW ORIGINAL */
+@keyframes slash-wipe-beam {
+  0% {
+    transform: translate3d(-125%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(135%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.animate-slash-beam {
+  animation: slash-wipe-beam 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slash-wipe-reveal {
+  0% {
+    clip-path: polygon(0% 0%, 0% 0%, -18% 100%, -18% 100%);
+    filter: contrast(1.35) saturate(1.25);
+  }
+  100% {
+    clip-path: polygon(0% 0%, 120% 0%, 102% 100%, 0% 100%);
+    filter: contrast(1) saturate(1);
+  }
+}
+
+.animate-slash-reveal {
+  animation: slash-wipe-reveal 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes reticle-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-reticle-pulse {
+  animation: reticle-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes scanline-sweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100vh);
+  }
+}
+
+.animate-scanline {
+  animation: scanline-sweep 1.25s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-impact-shake,
+  .animate-panel-impact-punch,
+  .animate-aura-breathe,
+  .animate-slash-beam,
+  .animate-slash-reveal,
+  .animate-reticle-pulse,
+  .animate-scanline {
+    animation: none !important;
+  }
+}
