@@ -1,6 +1,34 @@
+# Dependencies
 node_modules/
+.pnp
+.pnp.*
+.yarn/*
+
+# Next.js build & cache
 .next/
 out/
-.env*.local
+build/
+
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Environment variables
+.env
+.env*.local
+!.env.example
+
+# Local reference media / scratch exports
+reference videos/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/

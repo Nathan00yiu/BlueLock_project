@@ -1,6 +1,23 @@
 {
   "name": "blue-lock-peak-moments",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "Interactive monochrome manga tribute to Blue Lock featuring 12 strikers, custom WebGL GLSL particle auras, and pinned GSAP ScrollTrigger choreography.",
+  "keywords": [
+    "blue-lock",
+    "nextjs",
+    "threejs",
+    "react-three-fiber",
+    "glsl",
+    "gsap",
+    "scrolltrigger",
+    "tailwindcss",
+    "typescript"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nathan00yiu/BlueLock_project.git"
+  },
   "private": true,
   "scripts": {
     "dev": "next dev",
