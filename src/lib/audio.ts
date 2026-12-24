@@ -1,3 +1,4 @@
+import { asset } from "./asset";
 /**
  * Audio engine for BLUE LOCK: PEAK MOMENTS.
  * - Opt-in only (OFF by default).
@@ -64,9 +65,9 @@ class EgoAudioEngine {
     };
 
     const [ambience, pulse, impact] = await Promise.all([
-      checkFile("/audio/stadium-ambience.mp3"),
-      checkFile("/audio/ego-pulse.mp3"),
-      checkFile("/audio/sfx-impact.mp3"),
+      checkFile(asset("/audio/stadium-ambience.mp3")),
+      checkFile(asset("/audio/ego-pulse.mp3")),
+      checkFile(asset("/audio/sfx-impact.mp3")),
     ]);
 
     this.pulseUrl = pulse;
