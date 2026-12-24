@@ -2,6 +2,8 @@
 
 An interactive, high-contrast monochrome manga tribute to *Blue Lock*, built with **Next.js (App Router)**, **Three.js / React Three Fiber**, **custom GLSL shaders**, and **GSAP ScrollTrigger**. Designed as Phase 1 of a modular web experience ready to mount a playable 3D soccer arena at `/play` in Phase 2.
 
+https://nathan00yiu.github.io/BlueLock_project/
+
 ---
 
 ## Highlights
