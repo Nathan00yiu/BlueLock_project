@@ -12,6 +12,8 @@ export type MomentFxType =
   | "kunigami"
   | "reo";
 
+export type PanelMotionType = "lunge" | "float" | "impact" | "slash" | "surge";
+
 export interface AuraShaderPreset {
   primaryColor: string;
   secondaryColor: string;
@@ -25,6 +27,26 @@ export interface AuraShaderPreset {
 export interface MomentStat {
   label: string;
   value: string;
+}
+
+export interface MomentPanel {
+  id: string;
+  index: string;
+  title: string;
+  chapterTag: string;
+  /** Cleaned & selectively aura-accented 16:9 edit of the real manga panel */
+  panelImage: string;
+  /** Untouched official manga scan */
+  originalPanelImage: string;
+  /** Optional transparent character PNG for true 2.5D independent foreground/background motion */
+  foregroundCutout?: string;
+  /** Optional 1-2s muted video loop (public/videos/panels/{char}-{1..5}.mp4) */
+  motionVideo?: string;
+  motionType: PanelMotionType;
+  /** Focal origin (0-100%) for focal zoom, displacement & directional lunge */
+  focalPoint?: { x: number; y: number };
+  /** True for upcoming batch slots 02-05 on characters 04-12 */
+  comingSoon?: boolean;
 }
 
 export interface PeakMoment {
@@ -43,19 +65,19 @@ export interface PeakMoment {
   egoRating: number;
   quote: string;
   tacticalNote: string;
-  /** Cleaned & selectively aura-accented 16:9 edit of the real manga panel in public/panels/edited/ */
+  /** Primary hero panel shortcuts (mirrors panels[0]) */
   panelImage: string;
-  /** Untouched original real manga panel in public/panels/ */
   originalPanelImage: string;
   panelAlt: string;
   accentColor: string;
   secondaryColor: string;
   accentRgb: string;
   panelSkew: "left" | "right";
-  /** Subtle directional Ken Burns pan vector (in percent) during 1.0 -> 1.08 scroll zoom */
   panTarget: { x: number; y: number };
   shader: AuraShaderPreset;
   stats: MomentStat[];
+  /** 5-panel manga sequence per character */
+  panels: MomentPanel[];
 }
 
 export const HERO_AURA_PRESET: AuraShaderPreset = {
@@ -83,13 +105,14 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "BM vs. PXG // CH. 257",
     egoRating: 97,
-    quote: "Destroy my own formula. Feint with the left, detonate with the right—from a fourth-dimensional vantage point.",
+    quote:
+      "Destroy my own formula. Feint with the left, detonate with the right—from a fourth-dimensional vantage point.",
     tacticalNote:
       "Surrounded by two world-class rivals, Isagi fakes a left-footed direct shot mid-air and fires an instantaneous right-footed Two-Gun Volley—locking every puzzle piece on the pitch into electric cyan.",
-    panelImage: "/panels/edited/isagi-metavision.png",
-    originalPanelImage: "/panels/isagi-metavision.png",
+    panelImage: "/panels/edited/isagi/isagi-1.png",
+    originalPanelImage: "/panels/isagi/isagi-1.png",
     panelAlt:
-      "Official Blue Lock manga double-page spread of Isagi Yoichi firing his Two-Gun Direct Volley with puzzle-piece pistols accented in electric cyan",
+      "Official Blue Lock manga panels of Isagi Yoichi executing his Metavision and Direct Shot awakenings",
     accentColor: "#00D1FF",
     secondaryColor: "#0066FF",
     accentRgb: "0, 209, 255",
@@ -109,6 +132,61 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "RELEASE TIME", value: "0.14 SEC" },
       { label: "GUNS LOADED", value: "LEFT + RIGHT" },
     ],
+    panels: [
+      {
+        id: "isagi-1",
+        index: "01",
+        title: "Metavision Awakening — Pitch Wireframe",
+        chapterTag: "CH. 183",
+        panelImage: "/panels/edited/isagi/isagi-1.png",
+        originalPanelImage: "/panels/isagi/isagi-1.png",
+        foregroundCutout: "/panels/edited/isagi/isagi-1-cutout.png",
+        motionType: "impact",
+        focalPoint: { x: 56, y: 67 },
+      },
+      {
+        id: "isagi-2",
+        index: "02",
+        title: "Demon King Roar — BM 3–2 PXG",
+        chapterTag: "BM vs. PXG // CH. 294",
+        panelImage: "/panels/edited/isagi/isagi-2.png?v=2",
+        originalPanelImage: "/panels/isagi/isagi-2.png?v=2",
+        foregroundCutout: "/panels/edited/isagi/isagi-2-cutout.png?v=2",
+        motionType: "surge",
+        focalPoint: { x: 50, y: 24 },
+      },
+      {
+        id: "isagi-3",
+        index: "03",
+        title: "Two-Gun Direct Volley (Full Spread)",
+        chapterTag: "CH. 257",
+        panelImage: "/panels/edited/isagi/isagi-3.png",
+        originalPanelImage: "/panels/isagi/isagi-3.png",
+        motionType: "impact",
+        focalPoint: { x: 62, y: 44 },
+      },
+      {
+        id: "isagi-4",
+        index: "04",
+        title: "Two-Gun Volley — Left Feint",
+        chapterTag: "CH. 257",
+        panelImage: "/panels/edited/isagi/isagi-4.png",
+        originalPanelImage: "/panels/isagi/isagi-4.png",
+        motionType: "slash",
+        focalPoint: { x: 44, y: 63 },
+      },
+      {
+        id: "isagi-5",
+        index: "05",
+        title: "U-20 Luck Winning Direct Shot",
+        chapterTag: "CH. 147",
+        panelImage: "/panels/edited/isagi/isagi-5.png",
+        originalPanelImage: "/panels/isagi/isagi-5.png",
+        foregroundCutout: "/panels/edited/isagi/isagi-5-cutout.png",
+        motionType: "lunge",
+        focalPoint: { x: 65, y: 33 },
+      },
+    ],
   },
   {
     id: "rin-flow",
@@ -124,13 +202,14 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "U-20 JAPAN MATCH",
     chapterTag: "BLUE LOCK XI vs. U-20 // CH. 143",
     egoRating: 98,
-    quote: "Shed the puppet strings. Drag out your opponent's strongest weapon—and crush it head-on.",
+    quote:
+      "Shed the puppet strings. Drag out your opponent's strongest weapon—and crush it head-on.",
     tacticalNote:
       "Abandoning sterile perfection for primal destruction. Chaotic teal currents bend both body torque and outside-foot trajectories past defenders trying to read a rational line.",
-    panelImage: "/panels/edited/rin-flow.png",
-    originalPanelImage: "/panels/rin-flow.jpg",
+    panelImage: "/panels/edited/rin/rin-1.png",
+    originalPanelImage: "/panels/rin/rin-1.png",
     panelAlt:
-      "Official Blue Lock manga panel of Rin Itoshi entering Destroyer Flow state enveloped in chaotic liquid-ink aura accented in vivid teal-green",
+      "Official Blue Lock manga panels of Rin Itoshi entering Destroyer Flow state and striking in the U-20 match",
     accentColor: "#00FFA3",
     secondaryColor: "#009E6D",
     accentRgb: "0, 255, 163",
@@ -150,6 +229,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "CURVE TORQUE", value: "98.4 RPM" },
       { label: "DUEL WIN RATE", value: "100% // 1v1" },
     ],
+    panels: [
+      {
+        id: "rin-1",
+        index: "01",
+        title: "Destroyer 1v1 Duel vs. Sae Itoshi",
+        chapterTag: "CH. 147",
+        panelImage: "/panels/edited/rin/rin-1.png",
+        originalPanelImage: "/panels/rin/rin-1.png",
+        foregroundCutout: "/panels/edited/rin/rin-1-cutout.png",
+        motionType: "impact",
+        focalPoint: { x: 42, y: 81 },
+      },
+      {
+        id: "rin-2",
+        index: "02",
+        title: "PXG Destroyer Crash Shot Goal",
+        chapterTag: "CH. 275",
+        panelImage: "/panels/edited/rin/rin-2.png",
+        originalPanelImage: "/panels/rin/rin-2.png",
+        foregroundCutout: "/panels/edited/rin/rin-2-cutout.png",
+        motionType: "surge",
+        focalPoint: { x: 56, y: 44 },
+      },
+      {
+        id: "rin-3",
+        index: "03",
+        title: "Destroyer Backheel Lift Past Hiori",
+        chapterTag: "CH. 270",
+        panelImage: "/panels/edited/rin/rin-3.png",
+        originalPanelImage: "/panels/rin/rin-3.png",
+        motionType: "float",
+        focalPoint: { x: 48, y: 44 },
+      },
+      {
+        id: "rin-4",
+        index: "04",
+        title: "PXG Power Strike off Nanase Pass",
+        chapterTag: "CH. 251",
+        panelImage: "/panels/edited/rin/rin-4.png",
+        originalPanelImage: "/panels/rin/rin-4.png",
+        motionType: "lunge",
+        focalPoint: { x: 50, y: 30 },
+      },
+      {
+        id: "rin-5",
+        index: "05",
+        title: "Destroyer Flow — Crushing 3 Defenders",
+        chapterTag: "CH. 273",
+        panelImage: "/panels/edited/rin/rin-5.png",
+        originalPanelImage: "/panels/rin/rin-5.png",
+        motionType: "slash",
+        focalPoint: { x: 48, y: 37 },
+      },
+    ],
   },
   {
     id: "shidou-u20",
@@ -165,13 +298,14 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "U-20 JAPAN MATCH",
     chapterTag: "BLUE LOCK XI vs. U-20 // CH. 130",
     egoRating: 97,
-    quote: "Right in the womb of the goal! Explosion of pure biological instinct at terminal altitude.",
+    quote:
+      "Right in the womb of the goal! Explosion of pure biological instinct at terminal altitude.",
     tacticalNote:
       "Zero hesitation, back completely to the net, 30 meters out. Shidou suspends upside down in the stadium floodlights and ignites a crimson shockwave straight into the top corner.",
-    panelImage: "/panels/edited/shidou-u20.png",
-    originalPanelImage: "/panels/shidou-u20.png",
+    panelImage: "/panels/edited/shidou/shidou-1.png",
+    originalPanelImage: "/panels/shidou/shidou-1.png",
     panelAlt:
-      "Official Blue Lock manga Chapter 130 spread of Shidou Ryusei blasting his Big Bang Drive past Gagamaru with selective electric crimson energy accents",
+      "Official Blue Lock manga panels of Shidou Ryusei's Big Bang Drive and Dragon Drive strikes",
     accentColor: "#FF1E56",
     secondaryColor: "#FF5E1E",
     accentRgb: "255, 30, 86",
@@ -191,6 +325,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "IMPACT APEX", value: "2.48 M" },
       { label: "INSTINCT INDEX", value: "OVERFLOW" },
     ],
+    panels: [
+      {
+        id: "shidou-1",
+        index: "01",
+        title: "Big Bang Drive — Mid-Air Apex",
+        chapterTag: "CH. 130",
+        panelImage: "/panels/edited/shidou/shidou-1.png",
+        originalPanelImage: "/panels/shidou/shidou-1.png",
+        foregroundCutout: "/panels/edited/shidou/shidou-1-cutout.png",
+        motionType: "float",
+        focalPoint: { x: 73, y: 37 },
+      },
+      {
+        id: "shidou-2",
+        index: "02",
+        title: "Big Bang Drive — Overhead Impact",
+        chapterTag: "CH. 130",
+        panelImage: "/panels/edited/shidou/shidou-2.png",
+        originalPanelImage: "/panels/shidou/shidou-2.png",
+        foregroundCutout: "/panels/edited/shidou/shidou-2-cutout.png",
+        motionType: "impact",
+        focalPoint: { x: 48, y: 48 },
+      },
+      {
+        id: "shidou-3",
+        index: "03",
+        title: "Demon Wings Bench Awakening",
+        chapterTag: "U-20 ARC",
+        panelImage: "/panels/edited/shidou/shidou-3.png",
+        originalPanelImage: "/panels/shidou/shidou-3.png",
+        motionType: "surge",
+        focalPoint: { x: 48, y: 37 },
+      },
+      {
+        id: "shidou-4",
+        index: "04",
+        title: "Dragon Aura Diving Header Goal",
+        chapterTag: "PXG ARC",
+        panelImage: "/panels/edited/shidou/shidou-4.png",
+        originalPanelImage: "/panels/shidou/shidou-4.png",
+        motionType: "lunge",
+        focalPoint: { x: 62, y: 48 },
+      },
+      {
+        id: "shidou-5",
+        index: "05",
+        title: "Zero-Look Penalty-Box Bicycle Kick",
+        chapterTag: "CH. 103",
+        panelImage: "/panels/edited/shidou/shidou-5.png",
+        originalPanelImage: "/panels/shidou/shidou-5.png",
+        motionType: "slash",
+        focalPoint: { x: 71, y: 48 },
+      },
+    ],
   },
   {
     id: "nagi-trap",
@@ -206,11 +394,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "MANSHINE vs. BM // CH. 190",
     egoRating: 95,
-    quote: "What a miracle. One dead-stop touch kills all momentum and freezes the entire defense in ice.",
+    quote:
+      "What a miracle. One dead-stop touch kills all momentum and freezes the entire defense in ice.",
     tacticalNote:
       "Five consecutive mid-air feints chain without the ball ever kissing the turf. Every kinetic vector evaporates on contact, conjuring an icy phantom aura before the final lethal volley.",
-    panelImage: "/panels/edited/nagi-trap.png",
-    originalPanelImage: "/panels/nagi-trap.png",
+    panelImage: "/panels/edited/nagi/nagi-1.png",
+    originalPanelImage: "/panels/nagi/nagi-1.png",
     panelAlt:
       "Official Blue Lock manga double-page spread of Nagi Seishiro unleashing his Five-Stage Revolver Fake Volley accented in icy blue-white",
     accentColor: "#A8D8FF",
@@ -232,6 +421,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "CHAIN FEINTS", value: "5 STAGES" },
       { label: "AURA STATE", value: "ABSOLUTE ZERO" },
     ],
+    panels: [
+      {
+        id: "nagi-1",
+        index: "01",
+        title: "Five-Stage Revolver Fake Volley",
+        chapterTag: "CH. 190",
+        panelImage: "/panels/edited/nagi/nagi-1.png",
+        originalPanelImage: "/panels/nagi/nagi-1.png",
+        foregroundCutout: "/panels/edited/nagi/nagi-1-cutout.png",
+        motionType: "float",
+        focalPoint: { x: 85, y: 48 },
+      },
+      {
+        id: "nagi-2",
+        index: "02",
+        title: "U-20 Equalizer Turn & Volley (View 1)",
+        chapterTag: "CH. 117",
+        panelImage: "/panels/edited/nagi/nagi-2.png",
+        originalPanelImage: "/panels/nagi/nagi-2.png",
+        foregroundCutout: "/panels/edited/nagi/nagi-2-cutout.png",
+        motionType: "lunge",
+        focalPoint: { x: 50, y: 41 },
+      },
+      {
+        id: "nagi-3",
+        index: "03",
+        title: "Zero-Reset Mid-Air Turn",
+        chapterTag: "CH. 178",
+        panelImage: "/panels/edited/nagi/nagi-3.png",
+        originalPanelImage: "/panels/nagi/nagi-3.png",
+        motionType: "float",
+        focalPoint: { x: 54, y: 78 },
+      },
+      {
+        id: "nagi-4",
+        index: "04",
+        title: "Mid-Air Juggling Shot",
+        chapterTag: "CH. 179",
+        panelImage: "/panels/edited/nagi/nagi-4.png",
+        originalPanelImage: "/panels/nagi/nagi-4.png",
+        motionType: "impact",
+        focalPoint: { x: 50, y: 59 },
+      },
+      {
+        id: "nagi-5",
+        index: "05",
+        title: "Dead-Stop Trap on Gyroshot",
+        chapterTag: "CH. 105",
+        panelImage: "/panels/edited/nagi/nagi-5.png",
+        originalPanelImage: "/panels/nagi/nagi-5.png",
+        motionType: "surge",
+        focalPoint: { x: 56, y: 44 },
+      },
+    ],
   },
   {
     id: "barou-king",
@@ -247,11 +490,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "BM vs. UBERS // CH. 211",
     egoRating: 94,
-    quote: "I will never pass to become a side character. I will devour the hero's light and rule from the dark.",
+    quote:
+      "I will never pass to become a side character. I will devour the hero's light and rule from the dark.",
     tacticalNote:
       "Refusing subjugation, Barou detonates his ego into dark violet lightning and a surging spectral lion. Every defender collapses before the King's unstoppable charging path to the net.",
-    panelImage: "/panels/edited/barou-king.png",
-    originalPanelImage: "/panels/barou-king.png",
+    panelImage: "/panels/edited/barou/barou-1.png",
+    originalPanelImage: "/panels/barou/barou-1.png",
     panelAlt:
       "Official Blue Lock manga panel of Shoei Barou charging forward backed by a colossal roaring lion and crackling lightning accented in dark violet",
     accentColor: "#B026FF",
@@ -273,6 +517,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "CHOP ANGLE", value: "74° CUT" },
       { label: "DOMINANCE", value: "TYRANT" },
     ],
+    panels: [
+      {
+        id: "barou-1",
+        index: "01",
+        title: "Roaring Lion Sovereign Charge",
+        chapterTag: "CH. 211",
+        panelImage: "/panels/edited/barou/barou-1.png",
+        originalPanelImage: "/panels/barou/barou-1.png",
+        foregroundCutout: "/panels/edited/barou/barou-1-cutout.png",
+        motionType: "impact",
+        focalPoint: { x: 35, y: 56 },
+      },
+      {
+        id: "barou-2",
+        index: "02",
+        title: "U-20 Villain Hijack Goal (View 1)",
+        chapterTag: "CH. 137",
+        panelImage: "/panels/edited/barou/barou-2.png",
+        originalPanelImage: "/panels/barou/barou-2.png",
+        foregroundCutout: "/panels/edited/barou/barou-2-cutout.png",
+        motionType: "lunge",
+        focalPoint: { x: 35, y: 33 },
+      },
+      {
+        id: "barou-3",
+        index: "03",
+        title: "Usurping the Ubers Throne",
+        chapterTag: "CH. 227",
+        panelImage: "/panels/edited/barou/barou-3.png",
+        originalPanelImage: "/panels/barou/barou-3.png",
+        motionType: "surge",
+        focalPoint: { x: 71, y: 41 },
+      },
+      {
+        id: "barou-4",
+        index: "04",
+        title: "U-20 Iconic Jersey Rip Celebration",
+        chapterTag: "CH. 138",
+        panelImage: "/panels/edited/barou/barou-4.png",
+        originalPanelImage: "/panels/barou/barou-4.png",
+        motionType: "impact",
+        focalPoint: { x: 62, y: 48 },
+      },
+      {
+        id: "barou-5",
+        index: "05",
+        title: "U-20 Villain Goal Strike (View 2)",
+        chapterTag: "CH. 137",
+        panelImage: "/panels/edited/barou/barou-5.png",
+        originalPanelImage: "/panels/barou/barou-5.png",
+        motionType: "slash",
+        focalPoint: { x: 62, y: 48 },
+      },
+    ],
   },
   {
     id: "kaiser-impact",
@@ -288,11 +586,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "BM vs. UBERS // CH. 220",
     egoRating: 99,
-    quote: "Kneel before the impossible. Zero wasted motion—the fastest swing speed in the world.",
+    quote:
+      "Kneel before the impossible. Zero wasted motion—the fastest swing speed in the world.",
     tacticalNote:
       "Suspended upside down under brutal defensive pressure, Kaiser threads an impossible nutmeg bicycle-kick Kaiser Impact straight through the needle's eye with royal-blue and gold precision.",
-    panelImage: "/panels/edited/kaiser-impact.png",
-    originalPanelImage: "/panels/kaiser-impact.png",
+    panelImage: "/panels/edited/kaiser/kaiser-1.png",
+    originalPanelImage: "/panels/kaiser/kaiser-1.png",
     panelAlt:
       "Official Blue Lock manga Chapter 220 spread of Michael Kaiser executing his inverted bicycle-kick Kaiser Impact with royal blue and gold accents",
     accentColor: "#2979FF",
@@ -314,6 +613,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "NUTMEG GAP", value: "0.22 M" },
       { label: "TIER", value: "NEW GEN XI" },
     ],
+    panels: [
+      {
+        id: "kaiser-1",
+        index: "01",
+        title: "Zero-Reborn Emperor Celebration",
+        chapterTag: "CH. 266",
+        panelImage: "/panels/edited/kaiser/kaiser-1.png",
+        originalPanelImage: "/panels/kaiser/kaiser-1.png",
+        foregroundCutout: "/panels/edited/kaiser/kaiser-1-cutout.png",
+        motionType: "surge",
+        focalPoint: { x: 46, y: 44 },
+      },
+      {
+        id: "kaiser-2",
+        index: "02",
+        title: "Kaiser Impact: Beinschuss Bicycle Kick",
+        chapterTag: "CH. 220",
+        panelImage: "/panels/edited/kaiser/kaiser-2.png",
+        originalPanelImage: "/panels/kaiser/kaiser-2.png",
+        foregroundCutout: "/panels/edited/kaiser/kaiser-2-cutout.png",
+        motionType: "slash",
+        focalPoint: { x: 50, y: 37 },
+      },
+      {
+        id: "kaiser-3",
+        index: "03",
+        title: "Kaiser Impact: Magnus Curve",
+        chapterTag: "CH. 266",
+        panelImage: "/panels/edited/kaiser/kaiser-3.png",
+        originalPanelImage: "/panels/kaiser/kaiser-3.png",
+        motionType: "impact",
+        focalPoint: { x: 58, y: 63 },
+      },
+      {
+        id: "kaiser-4",
+        index: "04",
+        title: "Blue Rose Emperor Aura",
+        chapterTag: "AURA",
+        panelImage: "/panels/edited/kaiser/kaiser-4.png",
+        originalPanelImage: "/panels/kaiser/kaiser-4.png",
+        motionType: "float",
+        focalPoint: { x: 33, y: 44 },
+      },
+      {
+        id: "kaiser-5",
+        index: "05",
+        title: "Emperor Defensive Interception",
+        chapterTag: "CH. 180",
+        panelImage: "/panels/edited/kaiser/kaiser-5.png",
+        originalPanelImage: "/panels/kaiser/kaiser-5.png",
+        motionType: "lunge",
+        focalPoint: { x: 73, y: 48 },
+      },
+    ],
   },
   {
     id: "bachira-monster",
@@ -329,11 +682,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "FC BARCHA vs. MANSHINE // CH. 296",
     egoRating: 93,
-    quote: "Dance with the rhythm inside your chest. When the monster laughs, nobody can read the next touch.",
+    quote:
+      "Dance with the rhythm inside your chest. When the monster laughs, nobody can read the next touch.",
     tacticalNote:
       "Pure elastic creativity fused with Brazilian ginga. Bachira paints erratic yellow-and-black ink trajectories through entire defensive clusters, turning 1v3 traps into playful solo art.",
-    panelImage: "/panels/edited/bachira-monster.png",
-    originalPanelImage: "/panels/bachira-monster.png",
+    panelImage: "/panels/edited/bachira/bachira-1.png",
+    originalPanelImage: "/panels/bachira/bachira-1.png",
     panelAlt:
       "Official Blue Lock manga panel of Meguru Bachira acrobatically dribbling past defenders surrounded by sketchy electric yellow monster aura wisps",
     accentColor: "#FFD600",
@@ -355,6 +709,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "FEINT RATE", value: "CHAOTIC" },
       { label: "FLOW STYLE", value: "GINGA" },
     ],
+    panels: [
+      {
+        id: "bachira-1",
+        index: "01",
+        title: "Monster Trance Awakening",
+        chapterTag: "AWAKENING",
+        panelImage: "/panels/edited/bachira/bachira-1.png",
+        originalPanelImage: "/panels/bachira/bachira-1.png",
+        foregroundCutout: "/panels/edited/bachira/bachira-1-cutout.png",
+        motionType: "surge",
+        focalPoint: { x: 52, y: 52 },
+      },
+      {
+        id: "bachira-2",
+        index: "02",
+        title: "Ginga x Monster Multi-Defender Dribble",
+        chapterTag: "CH. 296",
+        panelImage: "/panels/edited/bachira/bachira-2.png",
+        originalPanelImage: "/panels/bachira/bachira-2.png",
+        foregroundCutout: "/panels/edited/bachira/bachira-2-cutout.png",
+        motionType: "lunge",
+        focalPoint: { x: 52, y: 52 },
+      },
+      {
+        id: "bachira-3",
+        index: "03",
+        title: "Bachira Awakened Flow",
+        chapterTag: "FLOW",
+        panelImage: "/panels/edited/bachira/bachira-3.png",
+        originalPanelImage: "/panels/bachira/bachira-3.png",
+        motionType: "float",
+        focalPoint: { x: 54, y: 48 },
+      },
+      {
+        id: "bachira-4",
+        index: "04",
+        title: "Solo Monster Dribble Run",
+        chapterTag: "CH. 298",
+        panelImage: "/panels/edited/bachira/bachira-4.png",
+        originalPanelImage: "/panels/bachira/bachira-4.png",
+        motionType: "slash",
+        focalPoint: { x: 52, y: 26 },
+      },
+      {
+        id: "bachira-5",
+        index: "05",
+        title: "NEL Final Winning Bee Shot",
+        chapterTag: "CH. 298",
+        panelImage: "/panels/edited/bachira/bachira-5.png",
+        originalPanelImage: "/panels/bachira/bachira-5.png",
+        motionType: "impact",
+        focalPoint: { x: 77, y: 30 },
+      },
+    ],
   },
   {
     id: "sae-maestro",
@@ -370,11 +778,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "U-20 JAPAN MATCH",
     chapterTag: "BLUE LOCK XI vs. U-20 // CH. 140",
     egoRating: 99,
-    quote: "Only idiots chase ugly numbers. Football is the act of beautiful destruction.",
+    quote:
+      "Only idiots chase ugly numbers. Football is the act of beautiful destruction.",
     tacticalNote:
       "Hovering weightlessly above a desperate slide tackle while streams of cold calculation swirl around him, Sae turns high-speed counter-dribbling into lethal mathematical ballet.",
-    panelImage: "/panels/edited/sae-maestro.png",
-    originalPanelImage: "/panels/sae-maestro.png",
+    panelImage: "/panels/edited/sae/sae-1.png",
+    originalPanelImage: "/panels/sae/sae-1.png",
     panelAlt:
       "Official Blue Lock manga Chapter 140 spread of Sae Itoshi floating over Hiori's slide tackle amid swirling numerical aura accented in magenta-crimson",
     accentColor: "#FF2A6D",
@@ -396,6 +805,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "COUNTER TEMPO", value: "SURGICAL" },
       { label: "TIER", value: "NEW GEN XI" },
     ],
+    panels: [
+      {
+        id: "sae-1",
+        index: "01",
+        title: "Maestro Numerical Aura",
+        chapterTag: "AURA",
+        panelImage: "/panels/edited/sae/sae-1.png",
+        originalPanelImage: "/panels/sae/sae-1.png",
+        foregroundCutout: "/panels/edited/sae/sae-1-cutout.png",
+        motionType: "float",
+        focalPoint: { x: 48, y: 52 },
+      },
+      {
+        id: "sae-2",
+        index: "02",
+        title: "Final Climax 1v1 vs. Rin",
+        chapterTag: "CH. 147",
+        panelImage: "/panels/edited/sae/sae-2.png",
+        originalPanelImage: "/panels/sae/sae-2.png",
+        foregroundCutout: "/panels/edited/sae/sae-2-cutout.png",
+        motionType: "impact",
+        focalPoint: { x: 42, y: 81 },
+      },
+      {
+        id: "sae-3",
+        index: "03",
+        title: "Surgical Interception vs. Isagi",
+        chapterTag: "CH. 137",
+        panelImage: "/panels/edited/sae/sae-3.png",
+        originalPanelImage: "/panels/sae/sae-3.png",
+        motionType: "slash",
+        focalPoint: { x: 44, y: 44 },
+      },
+      {
+        id: "sae-4",
+        index: "04",
+        title: "Act of Beautiful Destruction Dribble",
+        chapterTag: "CH. 140",
+        panelImage: "/panels/edited/sae/sae-4.png",
+        originalPanelImage: "/panels/sae/sae-4.png",
+        motionType: "float",
+        focalPoint: { x: 40, y: 41 },
+      },
+      {
+        id: "sae-5",
+        index: "05",
+        title: "U-20 Impossible-Angle Corner Goal",
+        chapterTag: "CH. 115",
+        panelImage: "/panels/edited/sae/sae-5.png",
+        originalPanelImage: "/panels/sae/sae-5.png",
+        motionType: "lunge",
+        focalPoint: { x: 58, y: 33 },
+      },
+    ],
   },
   {
     id: "chigiri-panther",
@@ -411,11 +874,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "MANSHINE vs. BM // CH. 176",
     egoRating: 92,
-    quote: "Break every chain. Hit top gear on the left flank and fire from my forty-four-degree golden zone.",
+    quote:
+      "Break every chain. Hit top gear on the left flank and fire from my forty-four-degree golden zone.",
     tacticalNote:
       "Mach-speed flank acceleration blurs defenders into static ink smears. Cutting inside at full sprint, Chigiri locks onto the exact 44° diagonal coordinate and curls a scarlet missile into the far upper corner.",
-    panelImage: "/panels/edited/chigiri-panther.png",
-    originalPanelImage: "/panels/chigiri-panther.png",
+    panelImage: "/panels/edited/chigiri/chigiri-1.png",
+    originalPanelImage: "/panels/chigiri/chigiri-1.png",
     panelAlt:
       "Official Blue Lock manga double-page spread of Hyoma Chigiri unleashing his 44-degree Panther Snipe shot accented in electric scarlet-pink",
     accentColor: "#FF3B5C",
@@ -437,6 +901,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "GOLDEN ZONE", value: "44° LEFT" },
       { label: "ACCELERATION", value: "INSTANT" },
     ],
+    panels: [
+      {
+        id: "chigiri-1",
+        index: "01",
+        title: "Red Panther Full-Throttle Sprint",
+        chapterTag: "CH. 193",
+        panelImage: "/panels/edited/chigiri/chigiri-1.png",
+        originalPanelImage: "/panels/chigiri/chigiri-1.png",
+        foregroundCutout: "/panels/edited/chigiri/chigiri-1-cutout.png",
+        motionType: "lunge",
+        focalPoint: { x: 65, y: 37 },
+      },
+      {
+        id: "chigiri-2",
+        index: "02",
+        title: "44° Panther Snipe Shot",
+        chapterTag: "CH. 176",
+        panelImage: "/panels/edited/chigiri/chigiri-2.png",
+        originalPanelImage: "/panels/chigiri/chigiri-2.png",
+        foregroundCutout: "/panels/edited/chigiri/chigiri-2-cutout.png",
+        motionType: "slash",
+        focalPoint: { x: 44, y: 48 },
+      },
+      {
+        id: "chigiri-3",
+        index: "03",
+        title: "Breaking the Chains Awakening",
+        chapterTag: "CH. 20",
+        panelImage: "/panels/edited/chigiri/chigiri-3.png",
+        originalPanelImage: "/panels/chigiri/chigiri-3.png",
+        motionType: "surge",
+        focalPoint: { x: 52, y: 48 },
+      },
+      {
+        id: "chigiri-4",
+        index: "04",
+        title: "Cutting Inside Past Mensah",
+        chapterTag: "CH. 176",
+        panelImage: "/panels/edited/chigiri/chigiri-4.png",
+        originalPanelImage: "/panels/chigiri/chigiri-4.png",
+        motionType: "lunge",
+        focalPoint: { x: 67, y: 33 },
+      },
+      {
+        id: "chigiri-5",
+        index: "05",
+        title: "Entering the 44° Golden Zone",
+        chapterTag: "CH. 176",
+        panelImage: "/panels/edited/chigiri/chigiri-5.png",
+        originalPanelImage: "/panels/chigiri/chigiri-5.png",
+        motionType: "float",
+        focalPoint: { x: 42, y: 37 },
+      },
+    ],
   },
   {
     id: "aiku-wall",
@@ -452,11 +970,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "U-20 JAPAN MATCH",
     chapterTag: "BLUE LOCK XI vs. U-20 // CH. 145",
     egoRating: 94,
-    quote: "Every striker's data is already compiled. Step into my penalty box and watch your options drop to zero.",
+    quote:
+      "Every striker's data is already compiled. Step into my penalty box and watch your options drop to zero.",
     tacticalNote:
       "Launching full-extension across the penalty box in defensive Flow, Aiku reads Rin's lethal shot trajectory mid-release and whips it skyward—coiling like an emerald viper over Japan's final line.",
-    panelImage: "/panels/edited/aiku-wall.png",
-    originalPanelImage: "/panels/aiku-wall.png",
+    panelImage: "/panels/edited/aiku/aiku-1.png",
+    originalPanelImage: "/panels/aiku/aiku-1.png",
     panelAlt:
       "Official Blue Lock manga Chapter 145 spread of Oliver Aiku leaping horizontally in Flow state to deflect Rin's shot with emerald accents",
     accentColor: "#10B981",
@@ -478,6 +997,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "AIR DUELS", value: "DOMINANT" },
       { label: "THREAT READ", value: "SERPENT HUD" },
     ],
+    panels: [
+      {
+        id: "aiku-1",
+        index: "01",
+        title: "Serpent Aura Manifestation",
+        chapterTag: "AURA",
+        panelImage: "/panels/edited/aiku/aiku-1.png",
+        originalPanelImage: "/panels/aiku/aiku-1.png",
+        foregroundCutout: "/panels/edited/aiku/aiku-1-cutout.png",
+        motionType: "surge",
+        focalPoint: { x: 56, y: 44 },
+      },
+      {
+        id: "aiku-2",
+        index: "02",
+        title: "U-20 Defensive Flow State",
+        chapterTag: "CH. 133",
+        panelImage: "/panels/edited/aiku/aiku-2.png",
+        originalPanelImage: "/panels/aiku/aiku-2.png",
+        foregroundCutout: "/panels/edited/aiku/aiku-2-cutout.png",
+        motionType: "float",
+        focalPoint: { x: 23, y: 56 },
+      },
+      {
+        id: "aiku-3",
+        index: "03",
+        title: "Full-Extension Serpent Deflection",
+        chapterTag: "CH. 145",
+        panelImage: "/panels/edited/aiku/aiku-3.png",
+        originalPanelImage: "/panels/aiku/aiku-3.png",
+        motionType: "impact",
+        focalPoint: { x: 60, y: 56 },
+      },
+      {
+        id: "aiku-4",
+        index: "04",
+        title: "The Last Wall — Blocking Rin",
+        chapterTag: "CH. 134",
+        panelImage: "/panels/edited/aiku/aiku-4.png",
+        originalPanelImage: "/panels/aiku/aiku-4.png",
+        motionType: "impact",
+        focalPoint: { x: 58, y: 41 },
+      },
+      {
+        id: "aiku-5",
+        index: "05",
+        title: "Defensive Data Analysis Aura",
+        chapterTag: "HUD",
+        panelImage: "/panels/edited/aiku/aiku-5.png",
+        originalPanelImage: "/panels/aiku/aiku-5.png",
+        motionType: "slash",
+        focalPoint: { x: 48, y: 44 },
+      },
+    ],
   },
   {
     id: "kunigami-wildcard",
@@ -493,11 +1066,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "BM vs. MANSHINE // CH. 185",
     egoRating: 93,
-    quote: "Forget being a hero. Survive the furnace, forge both legs into weapons, and blow the net off its hinges.",
+    quote:
+      "Forget being a hero. Survive the furnace, forge both legs into weapons, and blow the net off its hinges.",
     tacticalNote:
       "Reborn from the Wild Card abyss with ambidextrous physicality modeled on Noel Noa, Kunigami hijacks the loose rebound mid-air and detonates a blazing ember-orange power volley straight into the roof of the net.",
-    panelImage: "/panels/edited/kunigami-wildcard.png",
-    originalPanelImage: "/panels/kunigami-wildcard.png",
+    panelImage: "/panels/edited/kunigami/kunigami-1.png",
+    originalPanelImage: "/panels/kunigami/kunigami-1.png",
     panelAlt:
       "Official Blue Lock manga Chapter 185 double-page spread of Wild Card Rensuke Kunigami unleashing an explosive mid-air goal strike accented in blazing ember orange",
     accentColor: "#FF6B00",
@@ -519,6 +1093,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "DOMINANT FOOT", value: "AMBIDEXTROUS" },
       { label: "ORIGIN", value: "WILD CARD" },
     ],
+    panels: [
+      {
+        id: "kunigami-1",
+        index: "01",
+        title: "Wild Card Mid-Air Detonation Goal",
+        chapterTag: "CH. 185",
+        panelImage: "/panels/edited/kunigami/kunigami-1.png",
+        originalPanelImage: "/panels/kunigami/kunigami-1.png",
+        foregroundCutout: "/panels/edited/kunigami/kunigami-1-cutout.png",
+        motionType: "impact",
+        focalPoint: { x: 81, y: 41 },
+      },
+      {
+        id: "kunigami-2",
+        index: "02",
+        title: "Shutting Down Shidou Mid-Air",
+        chapterTag: "CH. 254",
+        panelImage: "/panels/edited/kunigami/kunigami-2.png",
+        originalPanelImage: "/panels/kunigami/kunigami-2.png",
+        foregroundCutout: "/panels/edited/kunigami/kunigami-2-cutout.png",
+        motionType: "lunge",
+        focalPoint: { x: 65, y: 33 },
+      },
+      {
+        id: "kunigami-3",
+        index: "03",
+        title: "Physical Wall Block vs. Barou",
+        chapterTag: "CH. 236",
+        panelImage: "/panels/edited/kunigami/kunigami-3.png",
+        originalPanelImage: "/panels/kunigami/kunigami-3.png",
+        motionType: "impact",
+        focalPoint: { x: 35, y: 70 },
+      },
+      {
+        id: "kunigami-4",
+        index: "04",
+        title: "Clash vs. Red Panther Chigiri",
+        chapterTag: "CH. 176",
+        panelImage: "/panels/edited/kunigami/kunigami-4.png",
+        originalPanelImage: "/panels/kunigami/kunigami-4.png",
+        motionType: "slash",
+        focalPoint: { x: 65, y: 33 },
+      },
+      {
+        id: "kunigami-5",
+        index: "05",
+        title: "Bastard München Wild Card Return",
+        chapterTag: "CH. 173",
+        panelImage: "/panels/edited/kunigami/kunigami-5.png",
+        originalPanelImage: "/panels/kunigami/kunigami-5.png",
+        motionType: "surge",
+        focalPoint: { x: 46, y: 41 },
+      },
+    ],
   },
   {
     id: "reo-chameleon",
@@ -534,11 +1162,12 @@ export const PEAK_MOMENTS: PeakMoment[] = [
     arc: "NEO EGOIST LEAGUE",
     chapterTag: "MANSHINE vs. BM // CH. 174",
     egoRating: 92,
-    quote: "Anything a genius can do, I can dissect, synthesize, and recreate at ninety-nine percent purity.",
+    quote:
+      "Anything a genius can do, I can dissect, synthesize, and recreate at ninety-nine percent purity.",
     tacticalNote:
       "Overlaying Rin's and Sae's biomechanical wireframe directly onto his own stride, Reo shifts seamlessly into Chameleon mode—whipping an amethyst outside-spin trivela that leaves even Isagi and Nagi frozen.",
-    panelImage: "/panels/edited/reo-chameleon.png",
-    originalPanelImage: "/panels/reo-chameleon.png",
+    panelImage: "/panels/edited/reo/reo-1.png",
+    originalPanelImage: "/panels/reo/reo-1.png",
     panelAlt:
       "Official Blue Lock manga Chapter 174 double-page spread of Reo Mikage executing his Chameleon wireframe outside-spin shot accented in amethyst violet",
     accentColor: "#C084FC",
@@ -559,6 +1188,60 @@ export const PEAK_MOMENTS: PeakMoment[] = [
       { label: "COPY SYNC", value: "99% // MAX" },
       { label: "ALL-ROUND", value: "S // VERSATILE" },
       { label: "ARCHETYPE", value: "CHAMELEON" },
+    ],
+    panels: [
+      {
+        id: "reo-1",
+        index: "01",
+        title: "Five-Stage Volley Assist Celebration",
+        chapterTag: "CH. 191",
+        panelImage: "/panels/edited/reo/reo-1.png",
+        originalPanelImage: "/panels/reo/reo-1.png",
+        foregroundCutout: "/panels/edited/reo/reo-1-cutout.png",
+        motionType: "float",
+        focalPoint: { x: 33, y: 56 },
+      },
+      {
+        id: "reo-2",
+        index: "02",
+        title: "Chameleon Copy — 99% Outside Spin",
+        chapterTag: "CH. 174",
+        panelImage: "/panels/edited/reo/reo-2.png",
+        originalPanelImage: "/panels/reo/reo-2.png",
+        foregroundCutout: "/panels/edited/reo/reo-2-cutout.png",
+        motionType: "slash",
+        focalPoint: { x: 38, y: 37 },
+      },
+      {
+        id: "reo-3",
+        index: "03",
+        title: "U-20 Chameleon Copy of Nagi",
+        chapterTag: "CH. 135",
+        panelImage: "/panels/edited/reo/reo-3.png",
+        originalPanelImage: "/panels/reo/reo-3.png",
+        motionType: "lunge",
+        focalPoint: { x: 48, y: 30 },
+      },
+      {
+        id: "reo-4",
+        index: "04",
+        title: "Chameleon Aura Manifestation",
+        chapterTag: "AURA",
+        panelImage: "/panels/edited/reo/reo-4.png",
+        originalPanelImage: "/panels/reo/reo-4.png",
+        motionType: "surge",
+        focalPoint: { x: 52, y: 15 },
+      },
+      {
+        id: "reo-5",
+        index: "05",
+        title: "Manshine City Playmaker Vision",
+        chapterTag: "CH. 188",
+        panelImage: "/panels/edited/reo/reo-5.png",
+        originalPanelImage: "/panels/reo/reo-5.png",
+        motionType: "impact",
+        focalPoint: { x: 48, y: 19 },
+      },
     ],
   },
 ];
