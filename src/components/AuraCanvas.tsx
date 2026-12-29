@@ -421,7 +421,7 @@ export default function AuraCanvas({
     >
       <WebGLErrorBoundary fallback={fallbackGlow}>
         <Canvas
-          dpr={[1, 2]}
+          dpr={isTouchDevice ? [1, 1.5] : [1, 2]}
           camera={{ position: [0, 0, 7.2], fov: 46, near: 0.1, far: 40 }}
           gl={{
             alpha: true,

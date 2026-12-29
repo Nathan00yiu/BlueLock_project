@@ -100,13 +100,13 @@ export default function ProceduralPanelFallback({
         y="258"
         textAnchor="middle"
         fill="#F5F5F5"
-        fontSize={comingSoon ? "84" : "114"}
+        fontSize={comingSoon ? "84" : "92"}
         fontWeight="900"
         fontFamily="Impact, Arial Narrow, sans-serif"
         letterSpacing="6"
         opacity="0.92"
       >
-        {comingSoon ? `PANEL ${panelIndex ?? "02"}` : moment.impactWord}
+        {comingSoon ? `PANEL ${panelIndex ?? "02"}` : moment.character}
       </text>
       <text
         x="480"
@@ -119,8 +119,8 @@ export default function ProceduralPanelFallback({
         letterSpacing="6"
       >
         {panelTitle
-          ? `${moment.character} // ${panelTitle.toUpperCase()}`
-          : `${moment.index} // ${moment.character} ${moment.jerseyNumber}`}
+          ? `${moment.impactWord} // ${panelTitle.toUpperCase()}`
+          : `${moment.index} // ${moment.impactWord} ${moment.jerseyNumber}`}
       </text>
       {comingSoon && (
         <text

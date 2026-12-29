@@ -1,10 +1,16 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { MomentPanel, PeakMoment } from "@/data/moments";
+import {
+  isConstrainedNetwork,
+  toLegacyPngFallback,
+  withRetryParam,
+} from "@/lib/imageLoading";
 import ProceduralPanelFallback from "@/components/ProceduralPanelFallback";
+import ResilientThumb from "@/components/ResilientThumb";
 import ScrollFXLayer, { type ScrollFxSignal } from "@/components/ScrollFXLayer";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -38,16 +44,26 @@ export default function MomentScene({
   const speedBurstRef = useRef<HTMLDivElement | null>(null);
   const dispMapRef = useRef<SVGFEDisplacementMapElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mainImgRef = useRef<HTMLImageElement | null>(null);
+  const cutoutImgRef = useRef<HTMLImageElement | null>(null);
+  const mainRetryTimerRef = useRef<number | null>(null);
+  const cutoutRetryTimerRef = useRef<number | null>(null);
   const impactTextRef = useRef<HTMLDivElement | null>(null);
   const metaRef = useRef<HTMLDivElement | null>(null);
   const maskHostRef = useRef<HTMLDivElement | null>(null);
   const motionTlRef = useRef<gsap.core.Timeline | null>(null);
 
   const [activePanelIdx, setActivePanelIdx] = useState(0);
-  const [imgStage, setImgStage] = useState<"edited" | "original" | "fallback">("edited");
+  const [mainCandidateIdx, setMainCandidateIdx] = useState(0);
+  const [mainRetryCount, setMainRetryCount] = useState(0);
+  const [mainLoadState, setMainLoadState] = useState<"loading" | "loaded" | "error">("loading");
+  const [cutoutCandidateIdx, setCutoutCandidateIdx] = useState(0);
+  const [cutoutRetryCount, setCutoutRetryCount] = useState(0);
+  const [cutoutLoaded, setCutoutLoaded] = useState(false);
   const [cutoutFailed, setCutoutFailed] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [showRawOriginal, setShowRawOriginal] = useState(false);
+  const [constrainedNet, setConstrainedNet] = useState(false);
   const [slashTick, setSlashTick] = useState(0);
   const [shakeTick, setShakeTick] = useState(0);
   const [punchTick, setPunchTick] = useState(0);
@@ -58,14 +74,78 @@ export default function MomentScene({
   const [nearViewport, setNearViewport] = useState(index < 2);
 
   const activePanel: MomentPanel = moment.panels[activePanelIdx] ?? moment.panels[0];
+
+  useEffect(() => {
+    setConstrainedNet(isConstrainedNetwork());
+  }, []);
+
+  // Ordered fallback chain for the main panel image
+  // (mobile/slow WebP -> full WebP -> legacy PNG -> alternate -> legacy PNG)
+  const mainCandidates = useMemo(() => {
+    const preferCompact = isTouchDevice || constrainedNet;
+    const editedPrimary =
+      preferCompact && activePanel.mobilePanelImage
+        ? activePanel.mobilePanelImage
+        : activePanel.panelImage;
+    const primary = showRawOriginal
+      ? activePanel.originalPanelImage
+      : editedPrimary;
+    const secondary = showRawOriginal
+      ? activePanel.panelImage
+      : activePanel.originalPanelImage;
+    const list: string[] = [];
+    const pushUnique = (u?: string | null) => {
+      if (u && !list.includes(u)) list.push(u);
+    };
+    pushUnique(primary);
+    if (!showRawOriginal && preferCompact && activePanel.panelImage) {
+      pushUnique(activePanel.panelImage);
+    }
+    pushUnique(toLegacyPngFallback(primary));
+    pushUnique(secondary);
+    pushUnique(toLegacyPngFallback(secondary));
+    return list;
+  }, [
+    activePanel.mobilePanelImage,
+    activePanel.originalPanelImage,
+    activePanel.panelImage,
+    constrainedNet,
+    isTouchDevice,
+    showRawOriginal,
+  ]);
+
+  // Ordered fallback chain for optional 2.5D foreground cutout
+  const cutoutCandidates = useMemo(() => {
+    if (!activePanel.foregroundCutout) return [];
+    const list: string[] = [];
+    const pushUnique = (u?: string | null) => {
+      if (u && !list.includes(u)) list.push(u);
+    };
+    pushUnique(activePanel.foregroundCutout);
+    pushUnique(toLegacyPngFallback(activePanel.foregroundCutout));
+    return list;
+  }, [activePanel.foregroundCutout]);
+
+  const currentMainBase = mainCandidates[mainCandidateIdx] ?? "";
+  const currentMainSrc = currentMainBase
+    ? withRetryParam(currentMainBase, mainRetryCount)
+    : "";
+  const currentCutoutBase = cutoutCandidates[cutoutCandidateIdx] ?? "";
+  const currentCutoutSrc = currentCutoutBase
+    ? withRetryParam(currentCutoutBase, cutoutRetryCount)
+    : "";
+
+  const shouldLoadMain = nearViewport || isInView || index < 2;
   const hasCutout =
-    Boolean(activePanel.foregroundCutout) &&
+    Boolean(currentCutoutSrc) &&
     !cutoutFailed &&
+    !constrainedNet &&
     !showRawOriginal &&
     !activePanel.comingSoon;
   const hasVideo =
     Boolean(activePanel.motionVideo) &&
     !videoFailed &&
+    !constrainedNet &&
     !showRawOriginal &&
     !activePanel.comingSoon &&
     isInView;
@@ -89,9 +169,149 @@ export default function MomentScene({
     const tiltRef = tiltStateRef.current;
     return () => {
       if (tiltRef.rafId) window.cancelAnimationFrame(tiltRef.rafId);
+      if (mainRetryTimerRef.current) window.clearTimeout(mainRetryTimerRef.current);
+      if (cutoutRetryTimerRef.current) window.clearTimeout(cutoutRetryTimerRef.current);
       motionTlRef.current?.kill();
     };
   }, []);
+
+  // Native IntersectionObserver for reliable proximity preloading on mobile/slow connections
+  // (does not rely on GSAP ScrollTrigger offsets or buggy mobile Safari loading="lazy")
+  useEffect(() => {
+    if (nearViewport) return;
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "900px 0px" }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [nearViewport]);
+
+  const resetMainImageLoading = useCallback(() => {
+    if (mainRetryTimerRef.current) {
+      window.clearTimeout(mainRetryTimerRef.current);
+      mainRetryTimerRef.current = null;
+    }
+    if (cutoutRetryTimerRef.current) {
+      window.clearTimeout(cutoutRetryTimerRef.current);
+      cutoutRetryTimerRef.current = null;
+    }
+    setMainCandidateIdx(0);
+    setMainRetryCount(0);
+    setMainLoadState("loading");
+    setCutoutCandidateIdx(0);
+    setCutoutRetryCount(0);
+    setCutoutLoaded(false);
+    setCutoutFailed(false);
+  }, []);
+
+  // Catch images already resolved from browser cache before React attached onLoad
+  useEffect(() => {
+    if (!shouldLoadMain || !currentMainSrc || mainLoadState === "error") return;
+    const img = mainImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setMainLoadState("loaded");
+    }
+  }, [shouldLoadMain, currentMainSrc, mainLoadState]);
+
+  // Catch cutouts already resolved from browser cache
+  useEffect(() => {
+    if (!shouldLoadMain || !hasCutout || !currentCutoutSrc) return;
+    const img = cutoutImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setCutoutLoaded(true);
+    }
+  }, [shouldLoadMain, hasCutout, currentCutoutSrc]);
+
+  // Slow/hung mobile connection watchdog: retry once if an image stalls in "loading" for 16s
+  useEffect(() => {
+    if (!shouldLoadMain || !currentMainSrc || mainLoadState !== "loading") return;
+    const stallTimer = window.setTimeout(() => {
+      const img = mainImgRef.current;
+      if (img && img.complete && img.naturalWidth > 0) {
+        setMainLoadState("loaded");
+        return;
+      }
+      if (mainRetryCount < 2) {
+        setMainRetryCount((c) => c + 1);
+      } else if (mainCandidateIdx + 1 < mainCandidates.length) {
+        setMainCandidateIdx((idx) => idx + 1);
+        setMainRetryCount(0);
+      }
+    }, 16000);
+    return () => window.clearTimeout(stallTimer);
+  }, [
+    shouldLoadMain,
+    currentMainSrc,
+    mainLoadState,
+    mainRetryCount,
+    mainCandidateIdx,
+    mainCandidates.length,
+  ]);
+
+  // Auto-recover when network reconnects or when user scrolls back into a failed section
+  useEffect(() => {
+    if (mainLoadState !== "error") return;
+    const handleOnline = () => resetMainImageLoading();
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [mainLoadState, resetMainImageLoading]);
+
+  useEffect(() => {
+    if (isInView && mainLoadState === "error") {
+      resetMainImageLoading();
+    }
+  }, [isInView, mainLoadState, resetMainImageLoading]);
+
+  const handleMainImageError = useCallback(() => {
+    if (mainRetryTimerRef.current) {
+      window.clearTimeout(mainRetryTimerRef.current);
+      mainRetryTimerRef.current = null;
+    }
+    if (mainRetryCount < 2) {
+      const nextAttempt = mainRetryCount + 1;
+      mainRetryTimerRef.current = window.setTimeout(() => {
+        setMainRetryCount(nextAttempt);
+      }, 1100 * nextAttempt);
+      return;
+    }
+    if (mainCandidateIdx + 1 < mainCandidates.length) {
+      setMainCandidateIdx((idx) => idx + 1);
+      setMainRetryCount(0);
+      return;
+    }
+    setMainLoadState("error");
+  }, [mainRetryCount, mainCandidateIdx, mainCandidates.length]);
+
+  const handleCutoutError = useCallback(() => {
+    if (cutoutRetryTimerRef.current) {
+      window.clearTimeout(cutoutRetryTimerRef.current);
+      cutoutRetryTimerRef.current = null;
+    }
+    if (cutoutRetryCount < 1) {
+      const nextAttempt = cutoutRetryCount + 1;
+      cutoutRetryTimerRef.current = window.setTimeout(() => {
+        setCutoutRetryCount(nextAttempt);
+      }, 1200);
+      return;
+    }
+    if (cutoutCandidateIdx + 1 < cutoutCandidates.length) {
+      setCutoutCandidateIdx((idx) => idx + 1);
+      setCutoutRetryCount(0);
+      return;
+    }
+    setCutoutFailed(true);
+  }, [cutoutRetryCount, cutoutCandidateIdx, cutoutCandidates.length]);
 
   const ensureTiltLoop = () => {
     const state = tiltStateRef.current;
@@ -139,12 +359,15 @@ export default function MomentScene({
 
     if (!bgEl) return;
 
+    // Always clear any previous SVG displacement filter so interrupted timelines never leave it stuck
+    bgEl.style.filter = "none";
+    if (dispEl) dispEl.setAttribute("scale", "0");
+
     // Reset transforms cleanly for reduced motion or pending placeholder slots
     if (reducedMotion || activePanel.comingSoon) {
       gsap.set(bgEl, { clearProps: "transform,filter" });
       if (fgEl) gsap.set(fgEl, { clearProps: "transform,filter,opacity" });
       if (burstEl) gsap.set(burstEl, { opacity: 0 });
-      if (dispEl) dispEl.setAttribute("scale", "0");
       setIsMotionPlaying(false);
       return;
     }
@@ -258,10 +481,12 @@ export default function MomentScene({
       }
     } else {
       // === PRIMARY MODE B: Focal-Zoom + Subtle SVG Turbulence Ripple Displacement (1.5s) ===
+      // NOTE: Skip SVG feDisplacementMap filter on touch/mobile devices because iOS Safari / WebKit
+      // drops hardware-accelerated image textures when combining filter:url(#...) with clip-path/transforms.
       gsap.set(bgEl, { transformOrigin: origin });
       const rippleObj = { scale: 0 };
 
-      if (dispEl) {
+      if (dispEl && !isTouchDevice) {
         bgEl.style.filter = `url(#panel-ripple-${moment.id})`;
         tl.to(
           rippleObj,
@@ -316,13 +541,13 @@ export default function MomentScene({
         ).to(burstEl, { opacity: 0, duration: 1.2, ease: "power2.out" }, 0.26);
       }
     }
-  }, [activePanel, hasCutout, moment.id, moment.panelSkew, reducedMotion]);
+  }, [activePanel, hasCutout, isTouchDevice, moment.id, moment.panelSkew, reducedMotion]);
 
-  // Trigger 1.5s character motion whenever active panel changes, section enters view, or replay clicked
+  // Trigger 1.5s character motion once active panel is in view AND image has loaded
   useEffect(() => {
-    if (!isInView) return;
+    if (!isInView || mainLoadState !== "loaded") return;
     runPanelMotion();
-  }, [isInView, activePanelIdx, motionReplayTick, hasCutout, runPanelMotion]);
+  }, [isInView, mainLoadState, activePanelIdx, motionReplayTick, hasCutout, runPanelMotion]);
 
   // Manage optional AI motionVideo play/pause based on viewport visibility
   useEffect(() => {
@@ -344,15 +569,14 @@ export default function MomentScene({
         setMotionReplayTick((n) => n + 1);
         return;
       }
-      setImgStage("edited");
-      setCutoutFailed(false);
+      resetMainImageLoading();
       setVideoFailed(false);
       setActivePanelIdx(clamped);
       if (!reducedMotion) {
         setSlashTick((n) => n + 1);
       }
     },
-    [activePanelIdx, moment.panels.length, reducedMotion]
+    [activePanelIdx, moment.panels.length, reducedMotion, resetMainImageLoading]
   );
 
   // Keyboard Left/Right navigation across the 5 panels while this moment is active in view
@@ -662,6 +886,7 @@ export default function MomentScene({
 
   const handleToggleRaw = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    resetMainImageLoading();
     setShowRawOriginal((prev) => !prev);
     if (!reducedMotion) {
       setSlashTick((n) => n + 1);
@@ -674,11 +899,15 @@ export default function MomentScene({
   };
 
   const isLeft = moment.panelSkew === "left";
-  const showingRaw = showRawOriginal || imgStage === "original";
+  const showingRaw =
+    showRawOriginal ||
+    (currentMainBase !== "" &&
+      (currentMainBase === activePanel.originalPanelImage ||
+        currentMainBase === toLegacyPngFallback(activePanel.originalPanelImage)));
   const showFallback =
     Boolean(activePanel.comingSoon) ||
-    imgStage === "fallback" ||
-    (!activePanel.panelImage && !activePanel.originalPanelImage);
+    mainLoadState === "error" ||
+    mainCandidates.length === 0;
 
   return (
     <section
@@ -759,7 +988,7 @@ export default function MomentScene({
               <span className="text-manga-white/80">{moment.jerseyNumber}</span>
             </div>
 
-            {/* Impact Word Slam + Micro-Shake */}
+            {/* Character Name Slam + Micro-Shake */}
             <div ref={impactTextRef} className="relative">
               <div
                 key={shakeTick}
@@ -777,17 +1006,17 @@ export default function MomentScene({
                     textShadow: `0 0 36px rgba(${moment.accentRgb}, 0.34)`,
                   }}
                 >
-                  {moment.impactWord}
+                  {moment.character}
                 </h2>
               </div>
             </div>
 
-            {/* Character identity & chapter metadata */}
+            {/* Moment title & chapter metadata */}
             <div ref={metaRef} className="mt-3.5 space-y-4">
               <div className="flex items-baseline justify-between gap-4 border-b border-manga-white/15 pb-3">
                 <div>
                   <h3 className="font-impact text-3xl md:text-4xl font-extrabold tracking-wide uppercase text-manga-white">
-                    {moment.character}
+                    {moment.impactWord}
                   </h3>
                   <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-manga-white/55 mt-0.5">
                     {activePanel.title}
@@ -859,11 +1088,11 @@ export default function MomentScene({
           {/* Angled Manga Panel Artwork + 2.5D Motion Engine + 5-Panel Filmstrip Selector */}
           <div className={`lg:col-span-7 ${isLeft ? "lg:order-2" : "lg:order-1"}`}>
             <div ref={panelFrameRef} className="relative group">
-              {/* 3D Perspective Tilt Wrapper */}
+              {/* 3D Perspective Tilt Wrapper (preserve-3d disabled on touch to avoid iOS Safari texture eviction) */}
               <div
                 ref={tiltWrapRef}
-                className="relative will-change-transform"
-                style={{ transformStyle: "preserve-3d" }}
+                className={`relative ${isInView && !isTouchDevice ? "will-change-transform" : ""}`}
+                style={isTouchDevice ? undefined : { transformStyle: "preserve-3d" }}
               >
                 {/* Outer comic-panel accent shadow offset */}
                 <div
@@ -896,7 +1125,7 @@ export default function MomentScene({
                   {/* Outer Ken Burns Scroll Zoom & Directional Pan wrapper (kept unkeyed so GSAP never loses ref) */}
                   <div
                     ref={panelImageRef}
-                    className="w-full h-full will-change-transform bg-pitch"
+                    className={`w-full h-full bg-pitch ${isInView ? "will-change-transform" : ""}`}
                   >
                     {/* Impact Punch wrapper (150ms lock-in micro-shake + chromatic flash) */}
                     <div
@@ -917,39 +1146,78 @@ export default function MomentScene({
                         }`}
                       >
                         {showFallback ? (
-                          <ProceduralPanelFallback
-                            moment={moment}
-                            panelIndex={activePanel.index}
-                            panelTitle={activePanel.title}
-                            comingSoon={activePanel.comingSoon}
-                          />
+                          <div className="relative w-full h-full">
+                            <ProceduralPanelFallback
+                              moment={moment}
+                              panelIndex={activePanel.index}
+                              panelTitle={activePanel.title}
+                              comingSoon={activePanel.comingSoon}
+                            />
+                            {!activePanel.comingSoon && (
+                              <div className="absolute bottom-4 right-4 z-20">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    resetMainImageLoading();
+                                  }}
+                                  className="px-3 py-1.5 bg-pitch/90 border font-mono text-[10px] tracking-[0.2em] uppercase text-manga-white hover:bg-manga-white hover:text-pitch transition-colors cursor-pointer"
+                                  style={{ borderColor: moment.accentColor }}
+                                >
+                                  &#8635; RETRY IMAGE
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         ) : (
                           <>
+                            {/* Slow-network / mobile loading shimmer overlay */}
+                            {mainLoadState !== "loaded" && (
+                              <div
+                                aria-live="polite"
+                                className="pointer-events-none absolute inset-0 z-[15] bg-pitch flex flex-col items-center justify-center gap-2.5"
+                              >
+                                <div className="absolute inset-0 halftone-overlay opacity-45" />
+                                <div
+                                  className="w-24 h-[2px] animate-pulse"
+                                  style={{
+                                    backgroundColor: moment.accentColor,
+                                    boxShadow: `0 0 14px ${moment.accentColor}`,
+                                  }}
+                                />
+                                <span className="relative font-mono text-[10px] tracking-[0.26em] uppercase text-manga-white/70">
+                                  LOADING PANEL // {activePanel.index}
+                                  {mainRetryCount > 0 ? ` (RETRY ${mainRetryCount})` : ""}
+                                </span>
+                              </div>
+                            )}
+
                             {/* Layer 1: Background Manga Artwork (independent 1.5s motion layer) */}
                             <div
                               ref={bgMotionRef}
-                              className="absolute inset-0 w-full h-full will-change-transform bg-pitch"
+                              className={`absolute inset-0 w-full h-full bg-pitch ${
+                                isInView ? "will-change-transform" : ""
+                              }`}
                             >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={
-                                  showingRaw
-                                    ? activePanel.originalPanelImage
-                                    : activePanel.panelImage
-                                }
-                                alt={`${moment.character} — ${activePanel.title}`}
-                                loading={index < 2 && activePanelIdx === 0 ? "eager" : "lazy"}
-                                onError={() => {
-                                  setImgStage((prev) =>
-                                    prev === "edited" ? "original" : "fallback"
-                                  );
-                                }}
-                                className={`w-full h-full select-none ${
-                                  showingRaw
-                                    ? "object-contain bg-pitch"
-                                    : "object-cover"
-                                }`}
-                              />
+                              {shouldLoadMain && currentMainSrc && (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  key={currentMainSrc}
+                                  ref={mainImgRef}
+                                  src={currentMainSrc}
+                                  alt={`${moment.character} — ${activePanel.title}`}
+                                  loading="eager"
+                                  decoding="async"
+                                  fetchPriority={isInView || index === 0 ? "high" : "auto"}
+                                  onLoad={() => setMainLoadState("loaded")}
+                                  onError={handleMainImageError}
+                                  className={`w-full h-full select-none transition-opacity duration-300 ${
+                                    showingRaw
+                                      ? "object-contain bg-pitch"
+                                      : "object-cover"
+                                  } ${mainLoadState === "loaded" ? "opacity-100" : "opacity-0"}`}
+                                />
+                              )}
                             </div>
 
                             {/* Layer 2: Kinetic Speed-Line Flash sandwiched between BG & FG cutout */}
@@ -957,7 +1225,7 @@ export default function MomentScene({
                               <div
                                 ref={speedBurstRef}
                                 aria-hidden="true"
-                                className="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen will-change-transform"
+                                className="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen"
                                 style={{
                                   backgroundImage: `repeating-conic-gradient(from 0deg at ${
                                     activePanel.focalPoint?.x ?? 50
@@ -969,21 +1237,31 @@ export default function MomentScene({
                             )}
 
                             {/* Layer 3: Independent Transparent Foreground Character Cutout (True 2.5D Depth!) */}
-                            {hasCutout && activePanel.foregroundCutout && (
+                            {shouldLoadMain && hasCutout && currentCutoutSrc && (
                               <div
                                 ref={fgCutoutRef}
-                                className="pointer-events-none absolute inset-0 w-full h-full will-change-transform z-[8]"
+                                className={`pointer-events-none absolute inset-0 w-full h-full z-[8] transition-opacity duration-300 ${
+                                  isInView ? "will-change-transform" : ""
+                                } ${
+                                  cutoutLoaded && mainLoadState === "loaded"
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                }`}
                                 style={{
                                   filter: `drop-shadow(0 0 18px rgba(${moment.accentRgb}, 0.45))`,
                                 }}
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                  src={activePanel.foregroundCutout}
+                                  key={currentCutoutSrc}
+                                  ref={cutoutImgRef}
+                                  src={currentCutoutSrc}
                                   alt=""
                                   aria-hidden="true"
-                                  loading={index < 2 && activePanelIdx === 0 ? "eager" : "lazy"}
-                                  onError={() => setCutoutFailed(true)}
+                                  loading="eager"
+                                  decoding="async"
+                                  onLoad={() => setCutoutLoaded(true)}
+                                  onError={handleCutoutError}
                                   className="w-full h-full object-cover select-none"
                                 />
                               </div>
@@ -1201,20 +1479,22 @@ export default function MomentScene({
                           }}
                         />
 
-                        {!p.comingSoon && p.panelImage && shouldLoadThumb ? (
+                        {!p.comingSoon && (p.thumbImage || p.panelImage) && shouldLoadThumb ? (
                           <>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={p.panelImage}
+                            <ResilientThumb
+                              src={p.thumbImage ?? p.panelImage}
+                              fallbackSrc={p.panelImage}
                               alt={`${moment.character} panel ${p.index}`}
-                              loading="lazy"
+                              eager={shouldLoadThumb}
+                              accentColor={moment.accentColor}
+                              placeholderLabel={p.index}
                               className={`w-full h-full object-cover transition-all duration-300 ${
                                 isSelected
                                   ? "opacity-95 scale-105"
                                   : "opacity-45 grayscale group-hover/thumb:opacity-80 group-hover/thumb:grayscale-0"
                               }`}
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-pitch/90 via-pitch/20 to-transparent" />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-pitch/90 via-pitch/20 to-transparent" />
                           </>
                         ) : (
                           <div className="w-full h-full halftone-overlay opacity-40 flex items-center justify-center">

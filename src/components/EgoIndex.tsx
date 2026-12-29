@@ -2,6 +2,7 @@
 
 import React from "react";
 import { PEAK_MOMENTS, type PeakMoment } from "@/data/moments";
+import ResilientThumb from "@/components/ResilientThumb";
 
 interface EgoIndexProps {
   activeMomentId: string | null;
@@ -64,21 +65,15 @@ export default function EgoIndex({
 
                 {/* Mini 16:9 panel thumbnail */}
                 <div className="relative aspect-[16/9] w-full overflow-hidden mb-3.5 border border-manga-white/15 bg-pitch">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={moment.panelImage}
+                  <ResilientThumb
+                    src={moment.thumbImage ?? moment.panelImage}
+                    fallbackSrc={moment.panelImage}
                     alt={moment.character}
-                    loading="lazy"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (!img.dataset.fallbackUsed) {
-                        img.dataset.fallbackUsed = "true";
-                        img.src = moment.originalPanelImage;
-                      }
-                    }}
+                    accentColor={moment.accentColor}
+                    placeholderLabel={moment.index}
                     className="w-full h-full object-cover grayscale contrast-125 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-300"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-pitch/85 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-pitch/85 via-transparent to-transparent pointer-events-none" />
                   <span
                     className="absolute bottom-1.5 left-2 font-mono text-[10px] font-bold tracking-[0.2em]"
                     style={{ color: moment.accentColor }}
