@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 
 export default function Footer() {
   return (
@@ -29,12 +28,12 @@ export default function Footer() {
         <div className="flex flex-wrap items-center gap-4 font-mono text-[10px] tracking-[0.22em] uppercase text-manga-white/45 shrink-0">
           <span>PHASE 01 // ARCHIVE</span>
           <span className="text-manga-white/20">|</span>
-          <Link
-            href="/play"
+          <a
+            href="https://nathan00yiu.github.io/BlueLock_project_playarena/"
             className="text-manga-white/60 hover:text-ego-cyan transition-colors"
           >
-            PHASE 02 // /PLAY [SOON]
-          </Link>
+            PHASE 02 // PLAY ARENA
+          </a>
         </div>
       </div>
     </footer>

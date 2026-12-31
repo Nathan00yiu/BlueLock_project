@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 
 interface NavigationHudProps {
   activeLabel: string;
@@ -98,15 +97,15 @@ export default function NavigationHud({
             <span>{audioEnabled ? "AUDIO: ON" : "AUDIO: OFF"}</span>
           </button>
 
-          <Link
-            href="/play"
-            data-status="coming-soon"
-            title="Phase 2 — Playable 3D Soccer Arena (Coming Soon)"
-            className="manga-cut-badge flex items-center gap-2 px-3.5 py-1.5 border border-dashed border-manga-white/25 bg-pitch/70 backdrop-blur-sm font-mono text-[11px] tracking-[0.18em] uppercase text-manga-white/55 hover:text-ego-cyan hover:border-ego-cyan/60 transition-colors"
+          <a
+            href="https://nathan00yiu.github.io/BlueLock_project_playarena/"
+            data-status="live"
+            title="Phase 2 — Playable 3D Soccer Arena (Play Now)"
+            className="manga-cut-badge flex items-center gap-2 px-3.5 py-1.5 border border-ego-cyan/50 bg-pitch/70 backdrop-blur-sm font-mono text-[11px] tracking-[0.18em] uppercase text-ego-cyan hover:text-manga-white hover:border-ego-cyan/60 transition-colors"
           >
-            <span className="w-1.5 h-1.5 bg-manga-white/40" aria-hidden="true" />
-            <span>ARENA [SOON]</span>
-          </Link>
+            <span className="w-1.5 h-1.5 bg-ego-cyan animate-pulse" aria-hidden="true" />
+            <span>ARENA // PLAY</span>
+          </a>
         </nav>
       </div>
     </header>
